@@ -28,98 +28,126 @@
         <button class="closeButton" @click="toggleCsvExportOptions()">
           ✕ 
         </button>
-       
-       
-        <div class="exportContent">
-          <h2>CSV/JSON/JSONL EXPORT</h2>
-          <p>Select the fields of the posts in your search result, that you wish to have in the exported csv file.</p><br>
-          <p>
-            You can also rank them in the order that you wish to have them in, should you desire so. Simply hover over the item you wish to move 
-            and press the desired direction.
-          </p><br>
-          <p>When you're done, simply press the download button.</p><p>
-            <br>
-            <a :href="exportToCSV()" class="downloadButton">
-              Download
+
+        <div class="exportTopRow">
+          <div class="exportContent exportIntro">
+            <h2>CSV/JSON/JSONL EXPORT</h2>
+            <p>Click a field under <em>Available fields</em> to add it to the export. Click the ✕ on a selected field to remove it again.</p>
+            <p>
+              The order of the selected fields is the column order of the export. Drag a selected field to a new position,
+              or use the ‹ › arrows on it.
+            </p>
+          </div>
+
+          <div class="exportContent exportFormatOptions">
+            <div class="csvExportOptionHeader">
+              <h4>Format</h4>
+            </div>
+            <div class="exportRadioRow">
+              <span>
+                <input id="export-csv"
+                       v-model="exportOptions.format"
+                       type="radio"
+                       value="csv">
+                <label for="export-csv">CSV</label>
+              </span>
+              <span>
+                <input id="export-json"
+                       v-model="exportOptions.format"
+                       type="radio"
+                       value="json">
+                <label for="export-json">JSON</label>
+              </span>
+              <span>
+                <input id="export-jsonl"
+                       v-model="exportOptions.format"
+                       type="radio"
+                       value="jsonl">
+                <label for="export-jsonl">JSONL</label>
+              </span>
+            </div>
+            <div class="csvExportOptionHeader">
+              <h4>Other</h4>
+            </div>
+            <div class="exportRadioRow">
+              <span>
+                <input id="export-gzip"
+                       v-model="exportOptions.gzip"
+                       type="checkbox"
+                       true-value="true"
+                       false-value="false">
+                <label for="export-gzip">Gzip</label>
+              </span>
+              <span>
+                <input id="export-flatten"
+                       v-model="exportOptions.flatten" 
+                       type="checkbox"
+                       true-value="true"
+                       false-value="false">
+                <label for="export-flatten">Flatten <span class="buttonExplanation" title="Flatten will split multivalue fields into single values and add as many new lines to the export. Using with 'content' field selected can cause very large exports.">[ ? ]</span></label>
+              </span>
+            </div>
+          </div>
+
+          <div class="exportContent exportDownload">
+            <a v-if="selectedArray.length > 0" :href="exportToCSV()" class="downloadButton">
+              Download ({{ selectedArray.length }} {{ selectedArray.length === 1 ? 'field' : 'fields' }})
             </a>
-          </p>
-        </div>
-        
-        <div class="exportContent">
-          <h2>Selected</h2>
-          <div v-for="(item, index) in selectedArray" :key="'selected' + index" class="fieldItem">
-            {{ item }} <div class="fieldItem actions">
-              <button class="up" @click="moveItemInArray(selectedArray, 'up', index, item)">
-                ⌃
-              </button><button class="down" @click="moveItemInArray(selectedArray, 'down', index, item)">
-                ⌄
-              </button><button class="select" @click="toggleItemInArrays(nonSelectedArray, selectedArray, item, index, 'selectedArray')">
-                ✕
-              </button>
-            </div>
+            <span v-else class="downloadButton disabled" title="Select at least one field to export">
+              Download
+            </span>
           </div>
         </div>
-        <div class="exportContent">
-          <h2 class="nonSelectedExportHeadline">
-            Non selected
-          </h2> <button class="exportSelectAll" @click="selectAllFields()">
-            Select all
-          </button>
-          <div v-for="(item, index) in nonSelectedArray" :key="'nonSelected' + index" class="fieldItem">
-            {{ item }}  <div class="fieldItem actions">
-              <button class="select" @click="toggleItemInArrays(selectedArray, nonSelectedArray, item, index,'nonSelectedArray')">
-                ✔
-              </button>
+
+        <div class="exportContent exportFieldSection">
+          <div class="exportFieldSectionHeader">
+            <h2>Selected fields <span class="exportFieldCount">{{ selectedArray.length }}</span></h2>
+            <button class="exportSelectAll" :disabled="selectedArray.length === 0" @click="deselectAllFields()">
+              Remove all
+            </button>
+          </div>
+          <div v-if="selectedArray.length === 0" class="exportFieldEmpty">
+            No fields selected. Click a field below to add it.
+          </div>
+          <div v-else class="exportFieldGrid">
+            <div v-for="(item, index) in selectedArray"
+                 :key="'selected-' + item"
+                 :class="['exportFieldTile', 'selected', { dragging: dragIndex === index, dragOver: dragOverIndex === index && dragIndex !== index }]"
+                 draggable="true"
+                 @dragstart="onDragStart(index, $event)"
+                 @dragover.prevent="onDragOver(index)"
+                 @dragleave="onDragLeave(index)"
+                 @drop.prevent="onDrop(index)"
+                 @dragend="onDragEnd()">
+              <span class="exportFieldOrder">{{ index + 1 }}</span>
+              <span class="exportFieldName">{{ item }}</span>
+              <span v-if="describeField(item)" class="exportFieldTooltip" role="tooltip">{{ describeField(item) }}</span>
+              <span class="exportFieldActions">
+                <button title="Move left" :disabled="index === 0" @click="moveSelected(index, -1)">‹</button>
+                <button title="Move right" :disabled="index === selectedArray.length - 1" @click="moveSelected(index, 1)">›</button>
+                <button title="Remove" class="remove" @click="deselectField(index)">✕</button>
+              </span>
             </div>
           </div>
         </div>
-        <div class="exportContent">
-          <h2>Options</h2>
-          <div class="csvExportOptionHeader">
-            <h4>Format</h4>
+
+        <div class="exportContent exportFieldSection">
+          <div class="exportFieldSectionHeader">
+            <h2>Available fields <span class="exportFieldCount">{{ nonSelectedArray.length }}</span></h2>
+            <input v-model="fieldFilter" class="exportFieldFilter" type="text" placeholder="Filter fields...">
+            <button class="exportSelectAll" :disabled="nonSelectedArray.length === 0" @click="selectAllFields()">
+              Select all
+            </button>
           </div>
-          <div>
-            <div>
-              <input id="export-csv"
-                     v-model="exportOptions.format"
-                     type="radio"
-                     value="csv">
-              <label for="export-csv">CSV</label>
-            </div>
-            <div>
-              <input id="export-json"
-                     v-model="exportOptions.format"
-                     type="radio"
-                     value="json">
-              <label for="export-json">JSON</label>
-            </div>
-          
-            <input id="export-jsonl"
-                   v-model="exportOptions.format"
-                   type="radio"
-                   value="jsonl">
-            <label for="export-jsonl">JSONL</label>
+          <div v-if="filteredNonSelected.length === 0" class="exportFieldEmpty">
+            {{ nonSelectedArray.length === 0 ? 'All fields are selected.' : 'No fields match the filter.' }}
           </div>
-          <div class="csvExportOptionHeader">
-            <h4>Other</h4>
-          </div>
-          <div>
-            <div>
-              <input id="export-gzip"
-                     v-model="exportOptions.gzip"
-                     type="checkbox"
-                     true-value="true"
-                     false-value="false">
-              <label for="export-gzip">Gzip</label>
-            </div>
-            <div>
-              <input id="export-flatten"
-                     v-model="exportOptions.flatten" 
-                     type="checkbox"
-                     true-value="true"
-                     false-value="false">
-              <label for="export-flatten">Flatten <span class="buttonExplanation" title="Flatten will split multivalue fields into single values and add as many new lines to the export. Using with 'content' field selected can cause very large exports.">[ ? ]</span></label>
-            </div>
+          <div v-else class="exportFieldGrid">
+            <button v-for="item in filteredNonSelected" :key="'available-' + item" class="exportFieldTile available" @click="selectField(item)">
+              <span class="exportFieldName">{{ item }}</span>
+              <span v-if="describeField(item)" class="exportFieldTooltip" role="tooltip">{{ describeField(item) }}</span>
+              <span class="exportFieldAdd">+</span>
+            </button>
           </div>
         </div>
       </div>
@@ -130,6 +158,7 @@
 
 import { mapStores } from 'pinia'
 import { useSearchStore } from '../../store/search.store'
+import { getExportFieldDescription } from '../../configs/exportFieldDescriptions'
 
 export default {
   name: 'SearchResultExport',
@@ -145,6 +174,9 @@ export default {
       csvExportOpen:false,
       selectedArray:[],
       nonSelectedArray:[],
+      fieldFilter:'',
+      dragIndex:null,
+      dragOverIndex:null,
       exportOptions: {
         grouping:'',
         flatten:false,
@@ -159,11 +191,17 @@ export default {
     //   searchAppliedFacets: state => state.Search.searchAppliedFacets,
     //   solrSettings: state => state.Search.solrSettings
     // })
-    ...mapStores(useSearchStore)
+    ...mapStores(useSearchStore),
+    allFields() {
+      return this.configs.exportOptions.csvFields.replace(/ /g, '').split(',').filter((field, index, fields) => field !== '' && fields.indexOf(field) === index)
+    },
+    filteredNonSelected() {
+      const filter = this.fieldFilter.trim().toLowerCase()
+      return filter ? this.nonSelectedArray.filter(field => field.toLowerCase().includes(filter)) : this.nonSelectedArray
+    }
   },
   mounted () {
-    this.selectedArray = this.getSplitFieldsSelected(this.configs.exportOptions.csvFields)
-    this.nonSelectedArray = this.getSplitFieldsNotSelected(this.configs.exportOptions.csvFields)
+    this.resetFieldSelection()
     this.exportOptions.grouping = this.searchStore.solrSettings.grouping ? 'url_norm' : this.searchStore.solrSettings.grouping
   },
   methods: {
@@ -203,34 +241,81 @@ export default {
     toggleCsvExportOptions() {
       this.csvExportOpen = !this.csvExportOpen
       if(this.csvExportOpen === false) {
-        this.selectedArray = this.getSplitFieldsSelected(this.configs.exportOptions.csvFields)
-        this.nonSelectedArray = this.getSplitFieldsNotSelected(this.configs.exportOptions.csvFields)
+        this.fieldFilter = ''
+        this.onDragEnd()
+        this.resetFieldSelection()
       }
     },
     selectAllFields() {
-      this.selectedArray = this.configs.exportOptions.csvFields.replace(/ /g, '').split(',')
+      this.selectedArray = this.selectedArray.concat(this.nonSelectedArray)
       this.nonSelectedArray = []
+      this.fieldFilter = ''
     },
-    getSplitFieldsSelected(fields) {
-      return fields.replace(/ /g, '').split(',').slice(0,9)
+    deselectAllFields() {
+      // Return everything to the available grid, keeping the configured field order.
+      this.selectedArray = []
+      this.nonSelectedArray = [...this.allFields]
     },
-    getSplitFieldsNotSelected(fields) {
-      let newArray = fields.replace(/ /g, '').split(',')
-      return newArray.slice(9,newArray.length)
+    selectField(item) {
+      this.nonSelectedArray = this.nonSelectedArray.filter(field => field !== item)
+      this.selectedArray.push(item)
     },
-    moveItemInArray(array, direction, itemNumber, item) {
-      if(itemNumber >= 0 && itemNumber < array.length) {
-      direction === 'up'
-        // Small check to see if it's the first element. If so, it can't move up. 
-        ? itemNumber !== 0 ? (array.splice(itemNumber, 1), array.splice(itemNumber - 1, 0, item)) : null
-        // If its down, we don't have those kinda problems.
-        : (array.splice(itemNumber, 1), array.splice(itemNumber + 1, 0, item))
+    deselectField(index) {
+      this.selectedArray.splice(index, 1)
+      // Put the field back at its configured position among the available fields.
+      const selected = new Set(this.selectedArray)
+      this.nonSelectedArray = this.allFields.filter(field => !selected.has(field))
+    },
+    /** Moves a selected field one step left (offset -1) or right (offset 1) in the export order. */
+    moveSelected(index, offset) {
+      const target = index + offset
+      if (target < 0 || target >= this.selectedArray.length) {
+        return
+      }
+      const [item] = this.selectedArray.splice(index, 1)
+      this.selectedArray.splice(target, 0, item)
+    },
+    /** Remembers which selected field the user started dragging. */
+    onDragStart(index, event) {
+      this.dragIndex = index
+      event.dataTransfer.effectAllowed = 'move'
+      // Firefox requires data to be set for the drag to start.
+      event.dataTransfer.setData('text/plain', this.selectedArray[index])
+    },
+    /** Marks the field currently dragged over, so the drop position is highlighted. */
+    onDragOver(index) {
+      if (this.dragIndex !== null) {
+        this.dragOverIndex = index
       }
     },
-    toggleItemInArrays(toArray, fromArray, item, itemNumber, recipient) {
-      recipient === 'nonSelectedArray' ? toArray.push(item) : toArray.unshift(item)
-      fromArray.splice(itemNumber,1)
-
+    /** Removes the drop highlight when the dragged field leaves a tile. */
+    onDragLeave(index) {
+      if (this.dragOverIndex === index) {
+        this.dragOverIndex = null
+      }
+    },
+    /** Moves the dragged field to the position it was dropped on. */
+    onDrop(index) {
+      if (this.dragIndex !== null && this.dragIndex !== index) {
+        const [item] = this.selectedArray.splice(this.dragIndex, 1)
+        this.selectedArray.splice(index, 0, item)
+      }
+      this.onDragEnd()
+    },
+    /** Clears the drag state when a drag finishes or is cancelled. */
+    onDragEnd() {
+      this.dragIndex = null
+      this.dragOverIndex = null
+    },
+    /** Restores the default selected and available fields. */
+    resetFieldSelection() {
+      // The first 9 configured fields are selected by default.
+      this.selectedArray = this.allFields.slice(0, 9)
+      this.nonSelectedArray = this.allFields.slice(9)
+    },
+    /** Returns the hover description for a field (empty if none is known). */
+    describeField(field) {
+      return getExportFieldDescription(field)
     },
     toggleZipExportOptions() {
       this.zipExportOpen = !this.zipExportOpen
