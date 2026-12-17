@@ -1045,14 +1045,17 @@ margin-left:40px;
   top:0px;
   left:0px;
   position: relative;
-  width:80vw;
-  height:80vh;
-  margin:10vh 10vw;
-  padding:10px;
-  overflow-y:scroll;
+  width:90vw;
+  max-width:1400px;
+  height:86vh;
+  margin:7vh auto;
+  padding:10px 20px 20px 20px;
+  overflow-y:auto;
   background-color:white;
-	display: grid;
-	grid-template-columns: 25% 30% 30% 20%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .zipExportOptions .zipExportContent {
@@ -1078,49 +1081,301 @@ padding:.5rem .5rem .5rem 0;
   padding:10px;
 }
 
-.csvExportContent .exportContent .fieldItem {
-  margin-top:5px;
-  margin-bottom:5px;
-  box-sizing: border-box;
-  border:2px solid var(--main-highlight-color);
-  padding:10px 5px;
+/* CSV export field grids */
+.csvExportContent .exportTopRow {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(180px, 0.8fr);
+  gap: 10px;
+  align-items: start;
+  border-bottom: 1px solid rgba(0, 46, 112, 0.15);
+  padding-bottom: 10px;
 }
 
-.csvExportContent .exportContent .fieldItem.actions {
-  border:0px solid transparent;
-  float:right;
-  height:100%;
-  margin:0px;
-  padding:0px;
-  left: 5px;
-  top: -4px;
-	position: relative;
+.csvExportContent .exportIntro p {
+  margin: 0.4rem 0;
 }
 
-.csvExportContent .exportContent .fieldItem:hover .fieldItem.actions button {
-  transition:all 0.2s linear 0s;
-  opacity:1;
+.csvExportContent .exportRadioRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
 }
 
-.csvExportContent .exportContent .fieldItem.actions button {
-  cursor:pointer;
-  padding:2px 5px;
+.csvExportContent .exportDownload {
+  padding-top: 50px;
+}
+
+.csvExportContent .exportDownload .downloadButton {
+  float: none;
+  display: block;
+}
+
+.csvExportContent .exportDownload .downloadButton.disabled,
+.csvExportContent .exportDownload .downloadButton.disabled:hover {
+  cursor: not-allowed;
+  color: rgba(30, 30, 30, 0.5);
+  border-color: rgba(30, 30, 30, 0.5);
+  background-color: white;
+  box-shadow: none;
+}
+
+.csvExportContent .exportFieldSectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 10px;
+}
+
+.csvExportContent .exportFieldSectionHeader h2 {
+  margin: 0;
+  margin-right: auto;
+}
+
+.csvExportContent .exportFieldSectionHeader .exportSelectAll {
+  float: none;
+}
+
+.csvExportContent .exportFieldSectionHeader .exportSelectAll:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.csvExportContent .exportFieldCount {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  margin-left: 6px;
+  border-radius: 10px;
+  font-size: 0.7em;
+  text-align: center;
+  vertical-align: middle;
+  color: white;
   background-color: var(--main-highlight-color);
-  border:2px solid var(--main-highlight-color);
-  margin:2px 5px;
-  color:white;
-  font-weight: bold;
-  opacity:0;
-  transition:all 0.2s linear 0s;
+}
+
+.csvExportContent .exportFieldFilter {
+  width: 220px;
+  padding: 5px 8px;
+  border: 2px solid rgba(0, 46, 112, 0.3);
   box-sizing: border-box;
 }
 
-.csvExportContent .exportContent .fieldItem.actions button:hover {
-  background-color:white;
-  border:2px solid var(--main-highlight-color);
-  color: var(--main-highlight-color);
+.csvExportContent .exportFieldFilter:focus {
+  outline: none;
+  border-color: var(--main-highlight-color);
 }
 
+.csvExportContent .exportFieldEmpty {
+  padding: 20px;
+  text-align: center;
+  color: rgba(30, 30, 30, 0.6);
+  border: 2px solid rgba(0, 46, 112, 0.25);
+}
+
+.csvExportContent .exportFieldGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.csvExportContent .exportFieldTile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  box-sizing: border-box;
+  border: 2px solid var(--main-highlight-color);
+  background-color: white;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  transition: background-color 0.15s linear, color 0.15s linear, box-shadow 0.15s linear, opacity 0.15s linear;
+}
+
+.csvExportContent .exportFieldTile .exportFieldName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Selected tiles */
+.csvExportContent .exportFieldTile.selected {
+  cursor: grab;
+  background-color: rgba(0, 46, 112, 0.06);
+}
+
+.csvExportContent .exportFieldTile.selected:hover {
+  box-shadow: 0px 3px 6px 0px rgba(0, 0, 0, 0.2);
+}
+
+.csvExportContent .exportFieldTile.selected.dragging {
+  opacity: 0.4;
+}
+
+.csvExportContent .exportFieldTile.selected.dragOver {
+  box-shadow: -5px 0 0 0 var(--main-highlight-color);
+}
+
+.csvExportContent .exportFieldOrder {
+  flex: 0 0 auto;
+  min-width: 1.5em;
+  padding: 1px 4px;
+  font-size: 0.8em;
+  font-weight: bold;
+  text-align: center;
+  color: white;
+  background-color: var(--main-highlight-color);
+}
+
+.csvExportContent .exportFieldActions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+  opacity: 0.25;
+  transition: opacity 0.15s linear;
+}
+
+.csvExportContent .exportFieldTile:hover .exportFieldActions,
+.csvExportContent .exportFieldTile:focus-within .exportFieldActions {
+  opacity: 1;
+}
+
+.csvExportContent .exportFieldActions button {
+  cursor: pointer;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  line-height: 1;
+  font-weight: bold;
+  color: white;
+  background-color: var(--main-highlight-color);
+  border: 2px solid var(--main-highlight-color);
+  box-sizing: border-box;
+}
+
+.csvExportContent .exportFieldActions button:hover:not(:disabled) {
+  color: var(--main-highlight-color);
+  background-color: white;
+}
+
+.csvExportContent .exportFieldActions button:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+/* Available tiles */
+.csvExportContent .exportFieldTile.available {
+  cursor: pointer;
+  color: var(--main-highlight-color);
+  border-color: rgba(0, 46, 112, 0.35);
+}
+
+.csvExportContent .exportFieldTile.available .exportFieldAdd {
+  flex: 0 0 auto;
+  font-weight: bold;
+  font-size: 1.2em;
+  opacity: 0.4;
+}
+
+.csvExportContent .exportFieldTile.available:hover,
+.csvExportContent .exportFieldTile.available:focus-visible {
+  color: white;
+  border-color: var(--main-highlight-color);
+  background-color: var(--main-highlight-color);
+  outline: none;
+}
+
+.csvExportContent .exportFieldTile.available:hover .exportFieldAdd {
+  opacity: 1;
+}
+
+/* Field description tooltip, shown above the tile on hover/focus */
+.csvExportContent .exportFieldTooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  width: 260px;
+  min-width: 100%;
+  padding: 8px 10px;
+  box-sizing: border-box;
+  font-size: 0.85em;
+  font-weight: normal;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  color: white;
+  background-color: var(--main-highlight-color);
+  box-shadow: 0px 3px 8px 0px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.15s linear, transform 0.15s linear, visibility 0s linear 0.15s;
+}
+
+/* Small arrow pointing down at the tile */
+.csvExportContent .exportFieldTooltip::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 14px;
+  border: 6px solid transparent;
+  border-top-color: var(--main-highlight-color);
+}
+
+.csvExportContent .exportFieldTile:hover .exportFieldTooltip,
+.csvExportContent .exportFieldTile:focus-visible .exportFieldTooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  /* Short delay so tooltips don't flash while moving the mouse across the grid */
+  transition: opacity 0.15s linear 0.3s, transform 0.15s linear 0.3s, visibility 0s linear 0.3s;
+}
+
+.csvExportContent .exportFieldTile.dragging .exportFieldTooltip {
+  display: none;
+}
+
+/* Keep tooltips in the right-most column inside the modal */
+.csvExportContent .exportFieldGrid .exportFieldTile:nth-child(5n) .exportFieldTooltip {
+  left: auto;
+  right: 0;
+}
+
+.csvExportContent .exportFieldGrid .exportFieldTile:nth-child(5n) .exportFieldTooltip::after {
+  left: auto;
+  right: 14px;
+}
+
+@media (max-width: 1100px) {
+  .csvExportContent .exportTopRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .csvExportContent .exportFieldGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .csvExportContent .exportFieldGrid .exportFieldTile:nth-child(5n) .exportFieldTooltip {
+    left: 0;
+    right: auto;
+  }
+  .csvExportContent .exportFieldGrid .exportFieldTile:nth-child(5n) .exportFieldTooltip::after {
+    left: 14px;
+    right: auto;
+  }
+  .csvExportContent .exportFieldGrid .exportFieldTile:nth-child(3n) .exportFieldTooltip {
+    left: auto;
+    right: 0;
+  }
+  .csvExportContent .exportFieldGrid .exportFieldTile:nth-child(3n) .exportFieldTooltip::after {
+    left: auto;
+    right: 14px;
+  }
+}
 
 .csvExportOptions .closeButton, .zipExportOptions .closeButton, .modalContainer .closeButton, .toolboxContainer .toolboxCloseButton {
   position: fixed;
